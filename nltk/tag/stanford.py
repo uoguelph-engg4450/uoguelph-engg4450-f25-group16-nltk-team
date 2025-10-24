@@ -23,6 +23,7 @@ from abc import abstractmethod
 from subprocess import PIPE
 
 from nltk.internals import _java_options, config_java, find_file, find_jar, java
+from multiword import merge_multiword_labels
 from nltk.tag.api import TaggerI
 
 _stanford_url = "https://nlp.stanford.edu/software"
@@ -86,8 +87,21 @@ class StanfordTagger(TaggerI):
         """
 
     def tag(self, tokens):
-        # This function should return list of tuple rather than list of list
-        return sum(self.tag_sents([tokens]), [])
+       tagged_tokens = sum(self.tag_sents([tokens]), []) 
+
+       words, labels = zip(*tagged_tokens)
+
+       expanded_tokens = [w for w in words]
+       mapping = []
+       idx = 0
+       for i, token in enumerate(tokens):
+        for w in token.split():
+            mapping.append(i)
+            idx += 1
+        
+        merged_labels = merge_multiword_labels(tokens, expanded_tokens, labels, mapping)
+        
+        return list(zip(tokens, merged_labels))
 
     def tag_sents(self, sentences):
         encoding = self._encoding
